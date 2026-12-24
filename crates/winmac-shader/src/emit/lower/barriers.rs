@@ -38,6 +38,17 @@ pub(crate) fn split_wave_barriers_with(
     split_wave_barriers_in(p, &in_step_with(p, st, lockstep), false)
 }
 
+/// The barriers [`split_wave_barriers`] would place, where it gives up
+/// ([`Mac::lds_partial`]): every read in the blocks `step` (all lanes run
+/// them together) still gets the barrier it needs, and an access in divergent
+/// code that no barrier can order is left as it was. Often that access is a
+/// lane reading back what it wrote itself (thread 0 reserves slots in LDS,
+/// then every lane reads them), which needs none. A barrier in such a block
+/// is always legal, so this only adds order.
+pub(crate) fn split_wave_barriers_partial(p: &Program, step: &[bool]) -> Set<(usize, usize)> {
+    split_wave_barriers_as(p, step, Unplaced::Leave).unwrap_or_default()
+}
+
 /// [`split_wave_barriers`] with the blocks barriers may go in given
 /// (`step`: every thread of the group that runs on runs them as often as
 /// every other, [`super::lds_rounds`]); `strict`: also `None` where a write
@@ -47,6 +58,21 @@ pub(crate) fn split_wave_barriers_in(
     step: &[bool],
     strict: bool,
 ) -> Option<Set<(usize, usize)>> {
+    split_wave_barriers_as(p, step, if strict { Unplaced::RefuseBoth } else { Unplaced::RefuseReads })
+}
+
+/// What an access in divergent code that no barrier can order does.
+#[derive(Clone, Copy, PartialEq)]
+enum Unplaced {
+    /// A stale read refuses the program.
+    RefuseReads,
+    /// So does a write over what a read there has yet to see.
+    RefuseBoth,
+    /// Neither: it is left as it was.
+    Leave,
+}
+
+fn split_wave_barriers_as(p: &Program, step: &[bool], unplaced: Unplaced) -> Option<Set<(usize, usize)>> {
     /// LDS accesses since the last barrier.
     #[derive(Clone, Copy, Default, PartialEq)]
     struct Since {
@@ -109,7 +135,7 @@ pub(crate) fn split_wave_barriers_in(
                     if step[b] {
                         at.insert((b, i));
                         since = Since::default();
-                    } else if stale || strict {
+                    } else if unplaced == Unplaced::RefuseBoth || stale && unplaced == Unplaced::RefuseReads {
                         return None;
                     }
                 }

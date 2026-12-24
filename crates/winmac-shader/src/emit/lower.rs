@@ -990,6 +990,17 @@ impl<'a> Lower<'a> {
             if !synced && let Some(b) = lds_rounds::wanted_with(x, group, s.lds_dwords, lockstep) {
                 (split_barriers, synced, unordered) = (b, true, None);
             }
+            // Mac: nothing orders it all: what can be ordered is
+            // (`lds_partial`). `synced` stays false: the rest still races.
+            if !synced
+                && x.mac.lds_partial
+                && (x.narrow_waves || x.host_wave32)
+                && one_wave
+                && group > 32
+                && s.lds_dwords > 0
+            {
+                split_barriers = barriers::split_wave_barriers_partial(p, &in_step_with(p, x.st, lockstep));
+            }
             if let Some(plan) = lockstep {
                 split_barriers.extend(plan.barriers.iter().copied());
             }

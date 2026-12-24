@@ -547,6 +547,15 @@ pub(crate) fn translation_build(options: winmac_shader::emit::Options) -> &'stat
     } else {
         key
     };
+    // And the barriers of LDS that is ordered in part (`WINMAC_HALVES_LDS_PARTIAL`, on unless 0); off, nothing.
+    let key = if options.lds_partial {
+        let mut h = blake3::Hasher::new();
+        h.update(&key);
+        h.update(b"halves lds partial");
+        *h.finalize().as_bytes()
+    } else {
+        key
+    };
     // And descriptor dwords read as data (`WINMAC_DESCRIPTOR_AS_DATA=1`):
     // a program it translates is refused without it. Off, nothing.
     let key = if options.descriptor_as_data {
@@ -861,6 +870,7 @@ pub(crate) fn runtime_options() -> winmac_shader::emit::Options {
         ray_queries: crate::mac_switches::ray_queries(),
         bvh_branch: crate::mac_switches::bvh_branch(),
         lds_rounds: crate::mac_switches::lds_rounds(),
+        lds_partial: crate::mac_switches::lds_partial(),
         descriptor_as_data: descriptor_as_data(),
         halves_whole_wave: crate::mac_switches::whole_wave(),
         // Per program (`host_shader_with`, `WINMAC_HALVES_WHOLE_WAVE_LDS`).

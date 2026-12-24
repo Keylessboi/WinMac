@@ -164,6 +164,21 @@ pub(crate) fn across() -> bool {
     })
 }
 
+/// Whether a compute group of one console wave whose LDS no analysis orders in full gets the group barriers that can
+/// be placed (`winmac_shader::emit::Options::lds_partial`): on unless `WINMAC_HALVES_LDS_PARTIAL=0`. Without them the
+/// title's particle emitters race: thread 0 reserves the slots of new particles in LDS and the other 63 may read them
+/// before it did, so particles overwrite each other (balls of smoke and dust in the air, sahib453/WinMac#483).
+pub(crate) fn lds_partial() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = setting(std::env::var("WINMAC_HALVES_LDS_PARTIAL").ok().as_deref(), true);
+        if !on {
+            tracing::info!("WINMAC_HALVES_LDS_PARTIAL=0: one-wave64 groups whose LDS cannot be ordered in full get no barriers at all, as before");
+        }
+        on
+    })
+}
+
 /// Whether a compute group of one console wave that shares LDS across the
 /// rounds of a loop, with lanes that leave the program before it, gets
 /// group barriers where every thread that has not ended meets

@@ -953,6 +953,13 @@ pub struct Options {
     /// (measured on D3DMetal). Exact for the LDS, or the program stays as
     /// it was. The shader cache keys on it.
     pub lds_rounds: bool,
+    /// A compute group of one console wave whose LDS neither
+    /// `lower::split_wave_barriers` nor the finer orders can sync in full
+    /// (LDS read in divergent code after a write there) gets the group
+    /// barriers that can be placed, instead of none: every read all lanes
+    /// make together then sees what one lane wrote before it. The shader
+    /// cache keys on it. Mac.
+    pub lds_partial: bool,
     /// A compute program for dispatches whose counts are threads, not groups
     /// (the console's `DispatchX` with its thread-dimensions flag): the last
     /// group in a dimension is partial. The host runs whole groups, rounded
@@ -1780,6 +1787,7 @@ fn emit_form_with(
             cross_page_reads: options.cross_page_reads,
             frame_seconds_at: options.frame_seconds_at,
             lds_rounds: options.lds_rounds,
+            lds_partial: options.lds_partial,
             whole_wave: options.halves_whole_wave,
             whole_wave_no_lds: options.halves_whole_wave_no_lds,
             uniform_strict: options.halves_uniform_strict,

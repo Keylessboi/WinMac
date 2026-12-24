@@ -145,6 +145,9 @@ pub(crate) struct Mac {
     /// barriers where every thread that has not ended meets
     /// ([`super::lds_rounds`], `emit::Options::lds_rounds`).
     pub lds_rounds: bool,
+    /// Mac: LDS of a one-wave group that no analysis orders in full gets the
+    /// barriers that can be placed ([`split_wave_barriers_partial`]).
+    pub lds_partial: bool,
     /// With [`Mac::walk`]: a first-lane read under a narrowed EXEC is handed
     /// over across the halves (the console's EXEC as a ballot, then its
     /// first lane's value), also in a block the group runs together

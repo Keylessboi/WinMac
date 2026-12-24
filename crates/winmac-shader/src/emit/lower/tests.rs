@@ -1489,6 +1489,28 @@ fn a_divergent_write_syncs_at_the_join_before_the_read() {
     assert_eq!(split_barriers(&w, 64, true), 1);
 }
 
+/// The title's particle emitters (sahib453/WinMac#483): thread 0 alone writes LDS and reads it back, then every lane
+/// reads it. No barrier can go between thread 0's own accesses, so the full analyses give up; the barrier before the
+/// read of all lanes must be placed all the same.
+#[test]
+fn what_one_lane_reads_back_itself_does_not_cost_the_others_their_barrier() {
+    let mut w = vec![V_LSHLREV_V1_2_V0, SAVE_EXEC, CMPX_V0_EQ_0, skip(4)];
+    w.extend(DS_WRITE_V1_V0);
+    w.extend(DS_READ_V2_V1_4);
+    w.push(RESTORE_EXEC);
+    w.extend(DS_READ_V2_V1_4);
+    w.push(S_ENDPGM);
+    let p = wave64(&w);
+    let st = structure::structure(&p).unwrap();
+    assert!(barriers_at(&p).is_none(), "the full order is not known");
+    let at = super::barriers::split_wave_barriers_partial(&p, &super::barriers::in_step(&p, &st));
+    let before_read = at.iter().any(|&(b, i)| p.blocks[b].preds.len() == 2 && p.blocks[b].insts.get(i).is_some_and(|x| x.name().starts_with("ds_read")));
+    assert!(before_read, "all lanes wait for thread 0 before they read: {at:?}");
+    // Only where every lane runs: never in thread 0's own block.
+    let step = super::barriers::in_step(&p, &st);
+    assert!(at.iter().all(|&(b, _)| step[b]));
+}
+
 #[test]
 fn a_write_before_divergent_reads_syncs_where_all_lanes_run() {
     let mut w = vec![V_LSHLREV_V1_2_V0];

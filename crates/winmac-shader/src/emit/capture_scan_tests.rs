@@ -209,6 +209,7 @@ pub(super) fn run_options(hash: &str) -> crate::emit::Options {
         halves_walk: true,
         wide_loads: true,
         lds_rounds: true,
+        lds_partial: true,
         descriptor_as_data: true,
         halves_whole_wave: true,
         halves_whole_wave_no_lds: !listed("WINMAC_HALVES_WHOLE_WAVE_LDS"),
