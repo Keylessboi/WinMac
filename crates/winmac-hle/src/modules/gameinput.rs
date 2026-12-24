@@ -197,6 +197,19 @@ fn virtual_key(name: &str) -> Option<u8> {
     })
 }
 
+/// The keys a `WINMAC_KEYS_FILE` lists: names separated by white space, each as `WINMAC_KEYS` writes it; a name that
+/// does not parse is left out, so a half-written file holds the keys that are whole.
+#[cfg(any(windows, test))]
+fn keys_from_text(text: &str) -> Vec<u8> {
+    let mut keys: Vec<u8> = Vec::new();
+    for vk in text.split_whitespace().filter_map(virtual_key) {
+        if !keys.contains(&vk) {
+            keys.push(vk);
+        }
+    }
+    keys
+}
+
 // Match the existing F10 release threshold for sticks and triggers.
 const MENU_REST: f32 = 0.25;
 
@@ -2944,6 +2957,40 @@ mod host {
                 }
             }
         }
+        // `WINMAC_KEYS_FILE=<file>` also holds the keys that file lists right now (names as in `WINMAC_KEYS`,
+        // separated by white space, e.g. `W L Enter`), read again at most every 25 ms, so that a test can press a key,
+        // look at the frame and press the next from outside (tools/macos/scenes). A missing file holds nothing.
+        if let Some(path) = std::env::var_os("WINMAC_KEYS_FILE") {
+            /// When the file was last read, the keys it held, and how many failed reads were told.
+            type Live = (Option<Instant>, Vec<u8>, u32);
+            static LIVE: LazyLock<Mutex<Live>> = LazyLock::new(|| {
+                tracing::info!(path = ?std::env::var_os("WINMAC_KEYS_FILE"), "WINMAC_KEYS_FILE: live key file in use");
+                Mutex::new((None, Vec::new(), 0))
+            });
+            let mut live = lock(&LIVE);
+            if live.0.is_none_or(|t| t.elapsed() >= Duration::from_millis(25)) {
+                live.0 = Some(Instant::now());
+                let before = live.1.clone();
+                match std::fs::read_to_string(&path) {
+                    Ok(text) => live.1 = super::keys_from_text(&text),
+                    Err(error) => {
+                        live.1.clear();
+                        if live.2 < 3 {
+                            live.2 += 1;
+                            tracing::warn!(?error, "WINMAC_KEYS_FILE: cannot read the key file");
+                        }
+                    }
+                }
+                if live.1 != before {
+                    tracing::info!(keys = ?live.1, "WINMAC_KEYS_FILE: held keys changed");
+                }
+            }
+            for &vk in &live.1 {
+                if !down.contains(&vk) {
+                    down.push(vk);
+                }
+            }
+        }
         down
     }
 
@@ -4235,5 +4282,16 @@ mod tests {
         );
         xinput.set_may_ask(true);
         assert_eq!(sent_rx.recv_timeout(Duration::from_secs(1)), Ok((1, 0, 0)));
+    }
+
+    #[test]
+    fn a_keys_file_lists_the_held_keys() {
+        assert_eq!(keys_from_text("W L Enter"), vec![b'W', b'L', 0x0D]);
+        assert_eq!(keys_from_text("w\nF10\r\n  Tab\t"), vec![b'W', 0x79, 0x09]);
+        // An empty file holds nothing; a name twice counts once; a name that does not parse is left out.
+        assert!(keys_from_text("").is_empty());
+        assert!(keys_from_text(" \n").is_empty());
+        assert_eq!(keys_from_text("W W Bogus Es"), vec![b'W']);
+        assert_eq!(keys_from_text("W Bogus Left"), vec![b'W', 0x25]);
     }
 }

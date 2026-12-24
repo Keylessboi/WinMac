@@ -336,6 +336,7 @@ When `WINMAC_UPSCALER` or a custom render scale is applied without `WINMAC_OUTPU
 | Variable | Default | Effect |
 |---|---|---|
 | `WINMAC_KEYMAP` | `pc` | `legacy` brings back the older keyboard table |
+| `WINMAC_KEYS_FILE` | unset | A file whose key names (white space apart, as in `WINMAC_KEYS`: `W L Enter`) are held for as long as they are listed, read again at most every 25 ms. A test can press, look at the frame and press again from outside; `tools/macos/scenes` writes it. A missing file holds nothing. Give a `Z:\...` path under Wine |
 | `WINMAC_MOUSE_PAD` | on | `0` turns mouse look off |
 | `WINMAC_MOUSE_SENS`, `WINMAC_MOUSE_DEADZONE` | | Mouse look speed and dead zone |
 | `WINMAC_STEER_RAMP` | on | A / D steering ramps to full lock in about 110 ms; `0` is instant |
