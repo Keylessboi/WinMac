@@ -389,6 +389,17 @@ class RefusalTests(Base):
         (self.co_b / "tools" / "macos" / "repro-native.sh").unlink()
         self.refuses("no tools/macos/repro-native.sh", checkout={"a": self.co_a, "b": self.co_b}, has_b=True)
 
+    def test_missing_process_table_refuses_before_launch(self):
+        self.fake.process_table = lambda: {}
+        self.refuses("process table")
+
+    def test_failed_game_check_is_not_an_idle_mac(self):
+        self.fake.game_running = lambda: scenes.System.game_running(self.fake)
+        for code in (None, 2):
+            with self.subTest(code=code):
+                self.fake.run = lambda argv, timeout=15: (code, "")
+                self.refuses("check for a running game")
+
     def test_game_already_running(self):
         self.fake.running = True
         self.refuses("already running")
@@ -420,6 +431,27 @@ class RefusalTests(Base):
 
 
 class RunTests(Base):
+    def test_process_table_lost_after_preflight(self):
+        s = self.settings()
+        self.fake.process_table = lambda: {os.getpid(): (os.getppid(), os.getpgrp())}
+        scenes.preflight(s)
+        self.fake.process_table = lambda: {}
+        with self.assertRaisesRegex(scenes.SessionAbort, "process table"):
+            scenes.run_session(s)
+        self.assertFalse((self.out / "t" / "a1" / "game.log").exists())
+
+    def test_stop_when_the_process_table_disappears(self):
+        self.fake.process_table = lambda: {}
+        with subprocess.Popen(["sleep", "2"], start_new_session=True) as owned, \
+                subprocess.Popen(["sleep", "5"], start_new_session=True) as other:
+            try:
+                scenes.stop_family(owned)
+                self.assertEqual(owned.returncode, -signal.SIGTERM)
+                self.assertIsNone(other.poll())
+            finally:
+                other.kill()
+                owned.kill()
+
     def test_env_points_the_game_at_the_copy(self):
         os.environ["WINMAC_KEYS"] = "1:Enter"
         os.environ["WINMAC_DATA_DIR"] = "/live"
@@ -472,6 +504,7 @@ class RunTests(Base):
     def test_a_good_run_on_a_copy(self):
         live_before = scenes.fingerprint(self.save)
         decoy = subprocess.Popen(["sleep", "300"], start_new_session=True)
+        self.addCleanup(decoy.wait, timeout=5)
         self.addCleanup(decoy.kill)
         results = scenes.run_session(self.settings())
         self.assertEqual(len(results), 1)

@@ -105,7 +105,7 @@ class System:
 
     def game_running(self):
         code, _ = self.run(["pgrep", "-f", r"winmac\.exe"])
-        return code == 0
+        return code == 0 if code in (0, 1) else None
 
     def mac_info(self):
         info = {"chip": None, "os": None, "memory_gb": None}
@@ -465,6 +465,17 @@ def find_launcher(checkout):
     return None
 
 
+def require_idle(error):
+    running = SYS.game_running()
+    if running is None:
+        raise error("cannot check for a running game (pgrep)")
+    if running:
+        raise error("a WinMac game is already running; this runner never stops a game it did not start")
+    # stop_family needs the process table even when no screenshots are taken.
+    if os.getpid() not in SYS.process_table():
+        raise error("cannot read the process table (ps) to stop the game after the run")
+
+
 def preflight(s):
     """Raises Refusal when this invocation must not start. Reads only; writes nothing."""
     if not SYS.is_mac():
@@ -519,8 +530,7 @@ def preflight(s):
         for scene, side, n in plan_runs(s.scenes, s.has_b, s.repeat):
             if (out / scene.name / f"{side}{n}").exists():
                 raise Refusal(f"{out / scene.name / f'{side}{n}'} already exists: give a new --out")
-    if SYS.game_running():
-        raise Refusal("a WinMac game is already running; this runner never stops a game it did not start")
+    require_idle(Refusal)
     if SYS.on_battery() and not s.allow_battery:
         raise Refusal("the Mac is on battery power: plug it in (the numbers drift on battery), or --allow-battery")
     return size, files
@@ -715,8 +725,18 @@ def stop_family(proc, root_pids_hint=()):
 
     for sig, wait in ((signal.SIGTERM, 15.0), (signal.SIGKILL, 5.0)):
         victims = alive()
-        if not victims and proc.poll() is not None:
-            break
+        if not victims:
+            if proc.poll() is not None:
+                break
+            # ps can fail after launch. Only signal the private group while our own
+            # child still leads the session made by start_new_session=True.
+            try:
+                if os.getsid(proc.pid) == proc.pid:
+                    os.killpg(proc.pid, sig)
+                else:
+                    proc.send_signal(sig)
+            except ProcessLookupError:
+                pass
         for pid in victims:
             try:
                 os.kill(pid, sig)
@@ -764,8 +784,7 @@ def execute(s, scene, side, n):
     before = fingerprint(s.save)
     try:
         wait_gpu_idle()
-        if SYS.game_running():
-            raise SessionAbort("a WinMac game is running; not starting another")
+        require_idle(SessionAbort)
         copy_tree(s.save, data)
         r.keys = Keys(r.work / "keys.txt")
         env = build_env(s, side, r.work / "keys.txt", data, support)
