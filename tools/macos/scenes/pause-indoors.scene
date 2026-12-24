@@ -1,0 +1,26 @@
+# The pause menu opened three times inside a building: light, water and shadows that come back wrong afterwards.
+# Esc opens the menu and Back closes it on the keyboard table; shots before and after must look alike.
+title Pause menu indoors
+why   Light or water that is wrong after the pause menu
+needs a save that loads inside a building by day
+wait 8
+shot before
+measure before 10
+press Esc 0.2
+wait 3
+press Back 0.2
+wait 5
+shot after1
+measure after1 10
+press Esc 0.2
+wait 3
+press Back 0.2
+wait 5
+press Esc 0.2
+wait 3
+press Back 0.2
+wait 5
+shot after3
+measure after3 10
+same before after1
+same before after3

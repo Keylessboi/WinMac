@@ -1,0 +1,22 @@
+# The map opened, moved about and closed again. Tab is the View button on the keyboard table; the left stick
+# (W A S D) moves the map.
+title Map
+why   Slow or broken pictures in the map, and a world that does not come back after closing it
+needs a save that loads on foot, any place
+wait 8
+shot before
+measure before 10
+press Tab 0.2
+wait 4
+shot map
+hold D 2
+wait 1
+shot moved-east
+hold W 3
+wait 1
+shot moved-north
+press Back 0.2
+wait 5
+shot closed
+measure closed 10
+same before closed

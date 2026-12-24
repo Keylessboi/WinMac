@@ -16,7 +16,7 @@ const MAX_ENCODED_RUN: usize = 512;
 const ALLOWED_EXTENSIONS: &[&str] = &[
     "rs", "toml", "md", "txt", "lock", "yml", "yaml", "json", "hlsl", "hlsli", "ps1", "cmd", "sh",
     // Measuring scripts (tools/macos).
-    "py",
+    "py", "scene",
     // Source patches applied to the Wine WinMac runs on (tools/macos/patches).
     "patch",
 ];

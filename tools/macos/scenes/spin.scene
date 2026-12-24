@@ -1,0 +1,14 @@
+# A fast camera turn on the spot: temporal upscaling, motion vectors and ghosting. The right stick is I J K L.
+title Fast camera
+why   Smearing, ghosts and flicker when the whole picture moves at once
+needs a save that loads on foot in a place with detail all around (a street, not a field)
+wait 8
+shot still
+measure still 15
+hold L 25 &
+wait 3
+shot turning
+measure spin 20
+hold J 8
+wait 3
+shot after

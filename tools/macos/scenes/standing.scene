@@ -1,0 +1,11 @@
+# Nothing moves: the baseline for the picture and the frame time.
+title Standing still
+why   The reference every other scene is read against: frame time and picture with no input
+needs a save that loads on foot in the open, by day
+wait 10
+shot start
+measure idle 30
+shot end
+# Smoke, cards or lights that show for a moment only.
+burst air 60 0.5
+same start end

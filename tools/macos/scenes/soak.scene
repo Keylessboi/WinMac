@@ -1,0 +1,68 @@
+# Twenty minutes of mixed play: walking, turning, the pause menu, in cycles of four minutes. Long: use it alone
+# (scenes.py run ... --scene soak) before a change that touches memory or streaming.
+title Soak, twenty minutes
+why   Pauses, leaks and crashes that only show after a long time
+needs a save that loads on foot in the open, with room to walk
+wait 10
+shot start
+hold W 70 &
+measure walk1 60
+hold L 8
+press Esc 0.2
+wait 4
+press Back 0.2
+wait 6
+hold J 6 &
+hold S 20
+measure still1 30
+wait 60
+wait 40
+hold W 70 &
+measure walk2 60
+hold L 8
+press Esc 0.2
+wait 4
+press Back 0.2
+wait 6
+hold J 6 &
+hold S 20
+measure still2 30
+wait 60
+wait 40
+hold W 70 &
+measure walk3 60
+hold L 8
+press Esc 0.2
+wait 4
+press Back 0.2
+wait 6
+hold J 6 &
+hold S 20
+measure still3 30
+wait 60
+wait 40
+hold W 70 &
+measure walk4 60
+hold L 8
+press Esc 0.2
+wait 4
+press Back 0.2
+wait 6
+hold J 6 &
+hold S 20
+measure still4 30
+wait 60
+wait 40
+hold W 70 &
+measure walk5 60
+hold L 8
+press Esc 0.2
+wait 4
+press Back 0.2
+wait 6
+hold J 6 &
+hold S 20
+measure still5 30
+wait 60
+wait 40
+shot end

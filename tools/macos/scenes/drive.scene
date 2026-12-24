@@ -1,0 +1,15 @@
+# A long fast drive: streaming, draw distance, pop-in and pauses at speed. RT is C on the keyboard table
+# (docs/macos.md, "Legacy layout"; scripted keys always use it), the left stick is W A S D.
+title Long fast drive
+why   Pauses and broken pictures while the world streams in at speed
+needs a save that loads in a car on a long open road
+hold C 170 &
+wait 12
+shot early
+measure drive1 60
+hold D 1 &
+wait 4
+hold A 1 &
+wait 4
+measure drive2 60
+shot late

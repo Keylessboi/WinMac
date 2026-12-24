@@ -37,6 +37,8 @@ Read [docs/macos.md](docs/macos.md) for how the Mac side works and [docs/archite
 5. Run `cargo clippy` and both test runs. Do **not** run `cargo fmt` over whole crates: the tree is not rustfmt-clean and a formatter run buries a change in thousands of unrelated lines. Format only the lines you wrote.
 6. Open a pull request that says what changed, why, and how you tested it.
 
+If your change touches the GPU layer, memory, input or timing, also run the scene tests on a Mac: they play fixed scenes with and without your change and report speed, pauses, errors and signs of a broken picture. Paste the report into the pull request. See [docs/scene-tests.md](docs/scene-tests.md) for what you need and what the numbers can and cannot tell.
+
 ## Reporting a problem
 
 Open an issue with your Mac model, macOS version, Game Porting Toolkit version, and the full output of the command that failed in a code block. Never attach game files, saves, frame recordings or logs that contain game data.
